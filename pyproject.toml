@@ -1,0 +1,54 @@
+[build-system]
+build-backend = "uv_build"
+requires = ["uv_build>=0.13.15"]
+
+[dependency-groups]
+cov = ["coverage==7.18.0"]
+dev = [{include-group = "cov"}, {include-group = "docs"}]
+docs = ["furo==2025.12.19", "sphinx==9.2.0", "sphinx-copybutton==0.5.2", "sphinx-notfound-page==1.1.0"]
+
+[project]
+authors = [{name = "Jonathan Dung", email = "jonathandung@yahoo.com"}]
+classifiers = ["Development Status :: 4 - Beta", "Programming Language :: Python :: 3", "Programming Language :: Python :: 3 :: Only", "Programming Language :: Python :: 3.15", "Programming Language :: Python :: 3.16", "Programming Language :: Python :: Free Threading :: 2 - Beta"]
+license = "MIT"
+license-files = ["AUTHORS.md", "LICENSE"]
+maintainers = [{name = "Jonathan Dung", email = "jonathandung@yahoo.com"}]
+name = "novelty-namespace"
+readme = "README.md"
+requires-python = ">=3.15"
+version = "1.0.0"
+
+[tool.esbonio.sphinx]
+pythonCommand = ["${venv:.venv}"]
+
+[tool.ruff]
+required-version = ">=0.17.7"
+
+[tool.ruff.lint]
+ignore = ["blank-line-before-class-docstring", "incorrect-blank-line-before-class-docstring", "non-camel-case-class-name", "missing-trailing-comma", "multiline-docstring-summary-on-first-line", "non-empty-init-module", "undefined-name", "PT"]
+preview = true
+select = ["ALL"]
+typing-extensions = false
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["contextlib.suppress", "__import__"]
+
+[tool.ruff.lint.per-file-ignores]
+"*.py" = ["ANN", "undocumented-magic-method", "undocumented-public-class"]
+"!novelty_namespace/__init__.py" = ["missing-copyright-notice"]
+"docs/source/conf.py" = ["implicit-namespace-package", "missing-copyright-notice", "undocumented-public-module", "undocumented-public-package"]
+
+[tool.ty.rules]
+all = "error"
+missing-override-decorator = "ignore"
+
+[tool.ty.src]
+include = ["novelty_namespace/"]
+
+[tool.uv]
+preview = true
+required-version = ">=0.13.15"
+
+[tool.uv.build-backend]
+module-name = "novelty_namespace"
+module-root = ""

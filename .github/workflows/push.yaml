@@ -1,0 +1,40 @@
+name: CI
+concurrency:
+  group: ${{github.workflow}}-${{github.ref}}
+  cancel-in-progress: true
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  primary:
+    permissions:
+      security-events: write
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        persist-credentials: false
+        ref: ${{github.event.pull_request.head.sha || github.sha}}
+    - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
+      with:
+        enable-cache: false
+    - run: uvx ruff check --output-format github
+    - run: uvx ty check --output-format github
+    - uses: DavidAnson/markdownlint-cli2-action@3ce8f712b5d8f31acd8e201be6d97e3d2bb23eb7
+    - uses: streetsidesoftware/cspell-action@6775881c37fa4d293f36b318316d59d03c839b39
+      with:
+        config: .cspell.json
+    - run: uv audit
+    - uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1
+    - run: uv sync --no-dev --group cov && . .venv/bin/activate && coverage run --source novelty_namespace -m unittest && coverage xml
+    - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5
+      with:
+        flags: unittests
+        name: codecov-umbrella
+        slug: jonathandung/novelty-namespace
+        token: ${{secrets.CODECOV_TOKEN}}
+        verbose: true
+    timeout-minutes: 2
