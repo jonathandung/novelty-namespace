@@ -14,7 +14,7 @@ license-files = ["AUTHORS.md", "LICENSE"]
 maintainers = [{name = "Jonathan Dung", email = "jonathandung@yahoo.com"}]
 name = "novelty-namespace"
 readme = "README.md"
-requires-python = ">=3.13"
+requires-python = ">=3.12"
 version = "0.4.0"
 
 [tool.esbonio.sphinx]
@@ -51,3 +51,6 @@ required-version = ">=0.13.10"
 [tool.uv.build-backend]
 module-name = "novelty_namespace"
 module-root = ""
+
+[tool.uv.dependency-groups]
+docs = {requires-python = ">=3.13"}

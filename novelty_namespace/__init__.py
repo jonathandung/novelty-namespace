@@ -13,6 +13,8 @@ if TYPE_CHECKING:
         type DICT = dict[str, Any] | frozendict[str, Any]
     else:
         type DICT = dict[str, Any]
+else:
+    DICT = None
 
 __all__ = (
     "FrozenModuleMeta",
@@ -145,7 +147,7 @@ class FrozenNamespaceMeta(NamespaceMetaBase, t=frozennamespace):
     """Choose this metaclass to create a frozen namespace using class syntax.
 
     Attributes on frozen namespaces are immutable. Attempting to set or delete any
-    attributes will raise :exc:`FrozenNamespaceError`.
+    attribute will raise :exc:`FrozenNamespaceError`.
     """
 
 
@@ -160,7 +162,8 @@ class ModuleMeta(NamespaceMetaBase, t=module):
 class FrozenModuleMeta(NamespaceMetaBase, t=frozenmodule):
     """Choose this metaclass to create a frozen submodule using class syntax.
 
-    Attributes on frozen submodules are immutable.
+    Attributes on frozen submodules are immutable. Attempting to set or delete any
+    attribute will raise :exc:`FrozenNamespaceError`.
     """
 
 
@@ -175,12 +178,12 @@ def extract_dict(ns: Namespace, *, writethrough: bool = False) -> DICT:
         dictionary will be returned.
 
     Returns:
-        A possibly frozen dictionary containing the members of the namespace.
+      A possibly frozen dictionary containing the members of the namespace.
 
     Raises:
-        FrozenNamespaceError:
-          When ``writethrough=True`` is specified and ns is a frozen namespace, the
-          attributes of which are not writeable by design.
+      FrozenNamespaceError:
+        When ``writethrough=True`` is specified and ``ns`` is a frozen namespace, the
+        attributes of which are not writeable by design.
 
     """
     d = _[id(ns)][2]

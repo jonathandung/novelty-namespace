@@ -9,15 +9,15 @@ jobs:
   update:
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # zizmor: ignore[artipacked]
-      - run: brew update && brew install prek && prek update
-      - uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1
-        with:
-          assignees: jonathandung
-          branch: prek
-          commit-message: update prek hooks
-          delete-branch: true
-          sign-commits: true
-          signoff: true
-          title: Weekly prek hooks update
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # zizmor: ignore[artipacked]
+    - run: brew update && brew install prek && prek update
+    - uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1
+      with:
+        assignees: jonathandung
+        branch: prek
+        commit-message: update prek hooks
+        delete-branch: true
+        sign-commits: true
+        signoff: true
+        title: Weekly prek hooks update
     timeout-minutes: 1
