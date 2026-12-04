@@ -8,8 +8,8 @@ doctrees
 dunder
 esbonio
 evans
-frozenmodule
-frozennamespace
+frozenmod
+frozenns
 github
 htmlzip
 jobname

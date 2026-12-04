@@ -479,12 +479,19 @@ wheels = [
 
 [[package]]
 name = "novelty-namespace"
-version = "0.4.0"
+version = "0.5.0"
 source = { editable = "." }
 
 [package.dev-dependencies]
 cov = [
     { name = "coverage" },
+]
+dev = [
+    { name = "coverage" },
+    { name = "furo", marker = "python_full_version >= '3.13'" },
+    { name = "sphinx", marker = "python_full_version >= '3.13'" },
+    { name = "sphinx-copybutton", marker = "python_full_version >= '3.13'" },
+    { name = "sphinx-notfound-page", marker = "python_full_version >= '3.13'" },
 ]
 docs = [
     { name = "furo", marker = "python_full_version >= '3.13'" },
@@ -494,6 +501,7 @@ docs = [
 ]
 
 [package.group-requires-python]
+dev = ">=3.13"
 docs = ">=3.13"
 
 [[package]]

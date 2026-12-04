@@ -4,17 +4,31 @@
 
 from __future__ import annotations
 
-PY315 = __import__("sys").version_info >= (3, 15)
+import sys
+
 TYPE_CHECKING = False
 if TYPE_CHECKING:
-    from typing import Any
+    from typing import Any, Never, TypeIs, overload
 
-    if PY315:
-        type DICT = dict[str, Any] | frozendict[str, Any]
-    else:
-        type DICT = dict[str, Any]
+    from ty_extensions import Not
+
+    @overload
+    def assert_namespace(o: Namespace) -> Never: ...
+
+    @overload
+    def assert_namespace(o: Not[Namespace]) -> Never: ...
 else:
-    DICT = None
+
+    def assert_namespace(o):
+        """Ensure that an object is a namespace.
+
+        Raises:
+          TypeError: otherwise.
+
+        """
+        if not is_namespace(o):
+            raise TypeError("expected namespace, got " + type(o).__name__)
+
 
 __all__ = (
     "FrozenModuleMeta",
@@ -24,13 +38,21 @@ __all__ = (
     "Namespace",
     "NamespaceMeta",
     "NamespaceMetaBase",
-    "extract_dict",
+    "assert_namespace",
+    "get_dict",
     "get_name",
+    "get_parents",
+    "is_frozen",
+    "is_module",
+    "is_namespace",
+    "replace",
 )
-_ = {}
+_: dict[
+    int, tuple[str, tuple[Namespace, ...], dict[str, Any] | frozendict[str, Any]]
+] = {}
 """A mapping from memory address of namespaces to their attributes and metadata."""
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"
 
 
 class FrozenNamespaceError(AttributeError):
@@ -71,7 +93,7 @@ class Namespace:
             _.pop(id(self), None)
 
 
-class frozennamespace(Namespace):
+class frozenns(Namespace):
     def __setattr__(*_):
         raise FrozenNamespaceError
 
@@ -80,22 +102,22 @@ class frozennamespace(Namespace):
 
 class namespace(Namespace):
     def __setattr__(self, n, v, /):
-        _[id(self)][2][n] = v
+        _[id(self)][2][n] = v  # ty: ignore[invalid-assignment]
 
     def __delattr__(self, n, /):
-        del _[id(self)][2][n]
+        del _[id(self)][2][n]  # ty: ignore[not-subscriptable]
 
     __hash__ = None
 
 
 class a(Namespace):
-    def __init__(self, *a, _=__import__(name="sys").modules):
+    def __init__(self, *a, _=sys.modules):
         """Initialize the module."""
         super().__init__(*a)
         _[a[0]] = self  # ty: ignore[invalid-assignment]
 
 
-class frozenmodule(a, frozennamespace): ...
+class frozenmod(a, frozenns): ...
 
 
 class module(a, namespace): ...
@@ -109,31 +131,21 @@ def r(n):
     return classmethod(_)
 
 
+def u(a, b, c, _=__import__("itertools").chain, /):
+    return a | b if isinstance(a, c) else c(_(a.items(), b.items()))
+
+
 class NamespaceMetaBase(type):
     """Base class for metaclasses used to create namespaces."""
 
-    def __init_subclass__(
-        cls,
-        r=r,
-        f=__import__("types").resolve_bases,
-        u=(
-            lambda a, b, _=__import__("itertools").chain: frozendict(
-                _(a.items(), b.items())
-            )
-        )
-        if PY315
-        else dict.__or__,
-        /,
-        *,
-        t,
-    ):
+    def __init_subclass__(cls, r=r, f=__import__("types").resolve_bases, u=u, /, *, t):
         def z(_, n, b, a, /, **k):
             return t(
                 n
                 if (m := a.get("__module__")) is None or m == "__main__"
                 else f"{m}.{n}",
                 f(b),
-                a | k if t.__hash__ is None else u(a, k),
+                a | k if t.__hash__ is None else u(a, k, frozendict),
             )
 
         cls.__new__, cls.__init_subclass__ = z, r(cls.__name__)
@@ -143,7 +155,7 @@ class NamespaceMeta(NamespaceMetaBase, t=namespace):
     """Choose this metaclass to create a namespace using class syntax."""
 
 
-class FrozenNamespaceMeta(NamespaceMetaBase, t=frozennamespace):
+class FrozenNamespaceMeta(NamespaceMetaBase, t=frozenns):
     """Choose this metaclass to create a frozen namespace using class syntax.
 
     Attributes on frozen namespaces are immutable. Attempting to set or delete any
@@ -159,7 +171,7 @@ class ModuleMeta(NamespaceMetaBase, t=module):
     """
 
 
-class FrozenModuleMeta(NamespaceMetaBase, t=frozenmodule):
+class FrozenModuleMeta(NamespaceMetaBase, t=frozenmod):
     """Choose this metaclass to create a frozen submodule using class syntax.
 
     Attributes on frozen submodules are immutable. Attempting to set or delete any
@@ -167,11 +179,52 @@ class FrozenModuleMeta(NamespaceMetaBase, t=frozenmodule):
     """
 
 
-def extract_dict(ns: Namespace, *, writethrough: bool = False) -> DICT:
+def is_namespace(o: object) -> TypeIs[Namespace]:
+    """Self-explanatory.
+
+    Returns:
+      Whether the object passed is a namespace.
+
+    Raises:
+      RuntimeError: if the object is a dangling namespace.
+
+    """
+    if not isinstance(o, Namespace):
+        return False
+    if id(o) in _:
+        return True
+    m = "dangling namespace"
+    raise RuntimeError(m)
+
+
+def is_frozen(ns: Namespace) -> bool:
+    """Self-explanatory.
+
+    Returns:
+      Whether the namespace passed is frozen.
+
+    """
+    assert_namespace(ns)
+    return object.__getattribute__(ns, "__hash__") is not None  # ruff: ignore[unnecessary-dunder-call]
+
+
+def is_module(ns: Namespace) -> bool:
+    """Self-explanatory.
+
+    Returns:
+      Whether the namespace passed is a module.
+
+    """
+    return sys.modules.get(get_name(ns)) is ns
+
+
+def get_dict(
+    ns: Namespace, *, writethrough: bool = False
+) -> dict[str, Any] | frozendict[str, Any]:
     """Give a dictionary representing the members of the namespace.
 
     Args:
-      ns: The namespace to extract the dictionary from.
+      ns: The namespace to get the dictionary from.
       writethrough:
         ``False`` by default. If ``True``, the returned dictionary will be a reference
         to the internal dictionary of the namespace; otherwise, a copy of the internal
@@ -186,12 +239,14 @@ def extract_dict(ns: Namespace, *, writethrough: bool = False) -> DICT:
         attributes of which are not writeable by design.
 
     """
+    f = is_frozen(ns)
     d = _[id(ns)][2]
-    if not writethrough:
+    if f:
+        if writethrough:
+            raise FrozenNamespaceError
+    elif not writethrough:
         return d.copy()
-    if object.__getattribute__(ns, "__hash__") is None:  # ruff: ignore[unnecessary-dunder-call]
-        return d
-    raise FrozenNamespaceError
+    return d
 
 
 def get_name(ns: Namespace, *, qualified: bool = True) -> str:
@@ -207,8 +262,87 @@ def get_name(ns: Namespace, *, qualified: bool = True) -> str:
       The name as a string.
 
     """
+    assert_namespace(ns)
     n = _[id(ns)][0]
-    return n if qualified else n.rpartition(".")[-1]  # ty: ignore[unsound-return]
+    return n if qualified else n.rpartition(".")[-1]
 
 
-del TYPE_CHECKING, annotations, frozenmodule, frozennamespace, a, module, namespace, r
+def get_parents(ns: Namespace) -> tuple[Namespace, ...]:
+    """Return the namespaces from which the namespace derives using subclass syntax.
+
+    This means the child namespace inherits all attributes and functions bound to the
+    parent namespaces.
+
+    Args:
+      ns: The namespace to get the parents of.
+
+    Returns:
+      The parents as a tuple.
+
+    """
+    assert_namespace(ns)
+    return _[id(ns)][1]
+
+
+def replace(
+    ns: Namespace,
+    meta: type[NamespaceMetaBase] | None = None,
+    name: str | None = None,
+    bases: tuple[Namespace, ...] | None = None,
+    attrs: dict[str, Any] | frozendict[str, Any] | None = None,
+    _m=frozendict(
+        {
+            namespace: NamespaceMeta,
+            frozenns: FrozenNamespaceMeta,
+            module: ModuleMeta,
+            frozenmod: FrozenModuleMeta,
+        }
+    ),
+    _u=u,
+):
+    """Return a namespace with the same attributes, bases and name unless replaced.
+
+    Args:
+      ns: The namespace to copy.
+      meta:
+        The namespace metaclass to use to create the copy. If ``None`` or not passed,
+        the original type is retained.
+      name:
+        The name of the copy. If ``None`` or not passed, the original name is retained.
+      bases:
+        The parents of the copy. If ``None`` or not passed, the original parents are
+        retained.
+      attrs:
+        A dictionary of attributes to update the original attributes with. If ``None``
+        or not passed, no update is done.
+
+    Returns:
+      The copy.
+
+    Raises:
+      KeyError:
+        if the metaclass is a module and a module with the target name is already
+        present in :data:`sys.modules`.
+
+    """
+    e = _[id(ns)]
+    if meta is None:
+        meta = _m[type(ns)]  # ty: ignore[invalid-argument-type, unsound-assignment]
+    n = meta.__name__
+    c = frozendict if n.startswith("Frozen") else dict
+    if name is None:
+        name = e[0]
+    r = meta(
+        name.rpartition(".")[-1],
+        e[1] if bases is None else bases,  # ty: ignore[invalid-argument-type]
+        c(e[2]) if attrs is None else _u(e[2], attrs, c),  # ty: ignore[invalid-argument-type]
+    )
+    if "Module" in n:
+        if name in sys.modules:
+            m = "name not passed or conflicts with an existing module"
+            raise KeyError(m)
+        sys.modules[name] = r  # ty: ignore[invalid-assignment]
+    return r
+
+
+del TYPE_CHECKING, annotations, frozenmod, frozenns, a, r, u, module, namespace

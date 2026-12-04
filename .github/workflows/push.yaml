@@ -32,7 +32,7 @@ jobs:
     - run: uv audit
     - uses: zizmorcore/zizmor-action@45d7276c9ca790aabd705e31ca99c6185c3e76dd
     - run: uv run --isolated --python 3.12 -m unittest
-    - run: uv sync --group cov
+    - run: uv sync --no-dev --group cov
     - run: .venv/bin/coverage run --source novelty_namespace -m unittest && .venv/bin/coverage xml
     - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5
       with:

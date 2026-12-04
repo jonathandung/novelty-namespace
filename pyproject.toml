@@ -1,9 +1,10 @@
 [build-system]
 build-backend = "uv_build"
-requires = ["uv_build>=0.13.10"]
+requires = ["uv_build>=0.13.12"]
 
 [dependency-groups]
 cov = ["coverage==7.17.5"]
+dev = [{include-group = "cov"}, {include-group = "docs"}]
 docs = ["furo==2025.12.19", "sphinx==9.2.0", "sphinx-copybutton==0.5.2", "sphinx-notfound-page==1.1.0"]
 
 [project]
@@ -14,8 +15,8 @@ license-files = ["AUTHORS.md", "LICENSE"]
 maintainers = [{name = "Jonathan Dung", email = "jonathandung@yahoo.com"}]
 name = "novelty-namespace"
 readme = "README.md"
-requires-python = ">=3.12"
-version = "0.4.0"
+requires-python = ">=3.15"
+version = "0.5.0"
 
 [tool.esbonio.sphinx]
 pythonCommand = ["${venv:.venv}"]
@@ -46,11 +47,8 @@ include = ["novelty_namespace/"]
 
 [tool.uv]
 preview = true
-required-version = ">=0.13.10"
+required-version = ">=0.13.12"
 
 [tool.uv.build-backend]
 module-name = "novelty_namespace"
 module-root = ""
-
-[tool.uv.dependency-groups]
-docs = {requires-python = ">=3.13"}

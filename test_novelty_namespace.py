@@ -160,7 +160,7 @@ class TestExtractDict(u.TestCase):
             a = 1
             b = 2
 
-        d = m.extract_dict(NS)
+        d = m.get_dict(NS)
         self.assertEqual(d["a"], 1)
         self.assertEqual(d["b"], 2)
         d["a"] = 99
@@ -170,8 +170,8 @@ class TestExtractDict(u.TestCase):
         class NS(metaclass=m.NamespaceMeta):
             a = 1
 
-        d = m.extract_dict(NS, writethrough=True)
-        self.assertIs(d, m.extract_dict(NS, writethrough=True))
+        d = m.get_dict(NS, writethrough=True)
+        self.assertIs(d, m.get_dict(NS, writethrough=True))
         d["a"] = 2
         self.assertEqual(NS.a, 2)
 
@@ -180,16 +180,15 @@ class TestExtractDict(u.TestCase):
             a = 1
 
         with self.assertRaises(m.FrozenNamespaceError):
-            m.extract_dict(F, writethrough=True)
+            m.get_dict(F, writethrough=True)
 
     def test_copy_of_frozen_works(self):
         class F(metaclass=m.FrozenNamespaceMeta):
             a = 1
 
-        d = m.extract_dict(F)
+        d = m.get_dict(F)
         self.assertEqual(d["a"], 1)
-        if sys.version_info >= (3, 15):
-            self.assertIsInstance(d, frozendict)
+        self.assertIsInstance(d, frozendict)
 
 
 class TestGetName(u.TestCase):
@@ -209,11 +208,259 @@ class TestAllExport(u.TestCase):
         for name in (
             "a",
             "r",
+            "u",
             "module",
             "namespace",
-            "frozennamespace",
-            "frozenmodule",
+            "frozenns",
+            "frozenmod",
             "TYPE_CHECKING",
             "annotations",
         ):
             self.assertFalse(hasattr(m, name), f"leaked private name: {name}")
+
+
+class TestAssertNamespace(u.TestCase):
+    def test_accepts_namespace(self):
+        class NS(metaclass=m.NamespaceMeta): ...
+
+        self.assertIsNone(m.assert_namespace(NS))
+
+    def test_rejects_non_namespace(self):
+        for obj in (None, 1, "s", object(), type, {}):
+            with self.assertRaises(TypeError) as cm:
+                m.assert_namespace(obj)
+            self.assertIn(type(obj).__name__, str(cm.exception))
+
+    def test_rejects_instance_of_namespace_class(self):
+        inst = object.__new__(m.Namespace)
+        with self.assertRaises(RuntimeError):
+            m.assert_namespace(inst)
+
+
+class TestIsNamespace(u.TestCase):
+    def test_true_for_namespace(self):
+        class NS(metaclass=m.NamespaceMeta): ...
+
+        self.assertTrue(m.is_namespace(NS))
+
+    def test_true_for_frozen_namespace(self):
+        class F(metaclass=m.FrozenNamespaceMeta): ...
+
+        self.assertTrue(m.is_namespace(F))
+
+    def test_true_for_module(self):
+        class Sub(metaclass=m.ModuleMeta): ...
+
+        self.assertTrue(m.is_namespace(Sub))
+
+    def test_false_for_non_namespace(self):
+        for obj in (None, 1, "s", object(), type, {}, m.Namespace):
+            self.assertFalse(m.is_namespace(obj))
+
+    def test_dangling_namespace_raises(self):
+        ns = m.Namespace("dangling", (), {})
+        m._.pop(id(ns), None)
+        with self.assertRaises(RuntimeError, msg="dangling namespace"):
+            m.is_namespace(ns)
+
+
+class TestIsFrozen(u.TestCase):
+    def test_false_for_mutable_namespace(self):
+        class NS(metaclass=m.NamespaceMeta): ...
+
+        self.assertFalse(m.is_frozen(NS))
+
+    def test_true_for_frozen_namespace(self):
+        class F(metaclass=m.FrozenNamespaceMeta): ...
+
+        self.assertTrue(m.is_frozen(F))
+
+    def test_false_for_module(self):
+        class Sub(metaclass=m.ModuleMeta): ...
+
+        self.assertFalse(m.is_frozen(Sub))
+
+    def test_true_for_frozen_module(self):
+        class FrozenSub(metaclass=m.FrozenModuleMeta): ...
+
+        self.assertTrue(m.is_frozen(FrozenSub))
+
+    def test_rejects_non_namespace(self):
+        with self.assertRaises(TypeError):
+            m.is_frozen(object())
+
+
+class TestIsModule(u.TestCase):
+    def test_true_for_module(self):
+        class Sub(metaclass=m.ModuleMeta): ...
+
+        self.assertTrue(m.is_module(Sub))
+
+    def test_true_for_frozen_module(self):
+        class FrozenSub(metaclass=m.FrozenModuleMeta): ...
+
+        self.assertTrue(m.is_module(FrozenSub))
+
+    def test_false_for_plain_namespace(self):
+        class NS(metaclass=m.NamespaceMeta): ...
+
+        self.assertFalse(m.is_module(NS))
+
+    def test_false_for_frozen_namespace(self):
+        class F(metaclass=m.FrozenNamespaceMeta): ...
+
+        self.assertFalse(m.is_module(F))
+
+    def test_rejects_non_namespace(self):
+        with self.assertRaises(TypeError):
+            m.is_module(object())
+
+
+class TestGetParents(u.TestCase):
+    def test_no_bases(self):
+        class NS(metaclass=m.NamespaceMeta): ...
+
+        self.assertEqual(m.get_parents(NS), ())
+
+    def test_single_base(self):
+        class Base(metaclass=m.NamespaceMeta): ...
+
+        class Derived(Base): ...
+
+        self.assertEqual(m.get_parents(Derived), (Base,))
+
+    def test_multiple_bases_preserve_order(self):
+        class A(metaclass=m.NamespaceMeta): ...
+
+        class B(metaclass=m.NamespaceMeta): ...
+
+        class C(A, B): ...
+
+        self.assertEqual(m.get_parents(C), (A, B))
+
+    def test_transitive_not_included(self):
+        class A(metaclass=m.NamespaceMeta): ...
+
+        class B(A): ...
+
+        class C(B): ...
+
+        self.assertEqual(m.get_parents(C), (B,))
+        self.assertEqual(m.get_parents(A), ())
+
+
+class TestReplace(u.TestCase):
+    def test_identity_when_nothing_replaced(self):
+        class NS(metaclass=m.NamespaceMeta):
+            a = 1
+            b = 2
+
+        copy = m.replace(NS)
+        self.assertIsNot(copy, NS)
+        self.assertIsInstance(copy, m.Namespace)
+        self.assertEqual(copy.a, 1)
+        self.assertEqual(copy.b, 2)
+        self.assertEqual(m.get_name(copy), m.get_name(NS))
+        self.assertEqual(m.get_parents(copy), m.get_parents(NS))
+
+    def test_replacement_is_independent(self):
+        class NS(metaclass=m.NamespaceMeta):
+            a = 1
+
+        copy = m.replace(NS)
+        copy.a = 99
+        self.assertEqual(NS.a, 1)
+
+    def test_original_dict_unchanged(self):
+        class NS(metaclass=m.NamespaceMeta):
+            a = 1
+
+        m.replace(NS, attrs={"a": 2})
+        self.assertEqual(NS.a, 1)
+
+    def test_name_override(self):
+        class NS(metaclass=m.NamespaceMeta): ...
+
+        copy = m.replace(NS, name="Renamed")
+        self.assertEqual(m.get_name(copy, qualified=False), "Renamed")
+
+    def test_bases_override(self):
+        class A(metaclass=m.NamespaceMeta):
+            x = "A"
+
+        class B(metaclass=m.NamespaceMeta):
+            y = "B"
+
+        class Derived(A): ...
+
+        copy = m.replace(Derived, bases=(B,))
+        self.assertEqual(m.get_parents(copy), (B,))
+        self.assertEqual(copy.y, "B")
+        with self.assertRaises(AttributeError):
+            copy.x
+
+    def test_attrs_update_merges(self):
+        class NS(metaclass=m.NamespaceMeta):
+            a = 1
+            b = 2
+
+        copy = m.replace(NS, attrs={"b": 20, "c": 3})
+        self.assertEqual(copy.a, 1)
+        self.assertEqual(copy.b, 20)
+        self.assertEqual(copy.c, 3)
+
+    def test_meta_override(self):
+        class NS(metaclass=m.NamespaceMeta):
+            a = 1
+
+        copy = m.replace(NS, meta=m.FrozenNamespaceMeta)
+        self.assertTrue(m.is_frozen(copy))
+        self.assertEqual(copy.a, 1)
+
+    def test_meta_override_module(self):
+        class Sub(metaclass=m.ModuleMeta): ...
+
+        copy = m.replace(Sub, meta=m.FrozenModuleMeta, name="Sub2")
+        self.assertTrue(m.is_module(copy))
+        self.assertTrue(m.is_frozen(copy))
+
+        with self.assertRaises(
+            KeyError, msg="name not passed or conflicts with an existing module"
+        ):
+            m.replace(Sub, meta=m.ModuleMeta)
+
+    def test_preserves_frozen_type(self):
+        class F(metaclass=m.FrozenNamespaceMeta):
+            a = 1
+
+        copy = m.replace(F)
+        self.assertTrue(m.is_frozen(copy))
+        self.assertEqual(copy.a, 1)
+
+    def test_frozen_attrs_stay_frozen(self):
+        class F(metaclass=m.FrozenNamespaceMeta):
+            a = 1
+
+        copy = m.replace(F, attrs={"b": 2})
+        self.assertTrue(m.is_frozen(copy))
+        self.assertEqual(copy.b, 2)
+        with self.assertRaises(m.FrozenNamespaceError):
+            copy.b = 3
+
+    def test_replace_does_not_clone_identity_of_attrs(self):
+        _ = object()
+
+        class NS(metaclass=m.NamespaceMeta):
+            s = _
+
+        copy = m.replace(NS)
+        self.assertIs(copy.s, _)
+
+    def test_writethrough_reflects_replacement_attrs(self):
+        class NS(metaclass=m.NamespaceMeta):
+            a = 1
+
+        copy = m.replace(NS, attrs={"b": 2})
+        self.assertEqual(m.get_dict(copy, writethrough=True)["b"], 2)
+        with self.assertRaises(KeyError):
+            m.get_dict(NS, writethrough=True)["b"]
