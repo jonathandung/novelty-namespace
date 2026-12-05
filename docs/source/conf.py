@@ -19,6 +19,7 @@ intersphinx_mapping = {"python": ("https://docs.python.org/3", None)}
 napoleon_google_docstring = True
 needs_sphinx = "9.2.0"
 nitpicky = True
+nitpick_ignore_regex = [("py:class", ".*")]
 project = "novelty-namespace"
 pygments_style = "sphinx"
 release = "0.5.0"

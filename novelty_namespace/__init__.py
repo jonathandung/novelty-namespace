@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-import sys
+from sys import modules
 
 TYPE_CHECKING = False
 if TYPE_CHECKING:
@@ -111,7 +111,7 @@ class namespace(Namespace):
 
 
 class a(Namespace):
-    def __init__(self, *a, _=sys.modules):
+    def __init__(self, *a, _=modules):
         """Initialize the module."""
         super().__init__(*a)
         _[a[0]] = self  # ty: ignore[invalid-assignment]
@@ -186,7 +186,9 @@ def is_namespace(o: object) -> TypeIs[Namespace]:
       Whether the object passed is a namespace.
 
     Raises:
-      RuntimeError: if the object is a dangling namespace.
+      RuntimeError:
+        if the object is a dangling namespace; that is, an instance of the namespace
+        class not found in the internal namespace registry.
 
     """
     if not isinstance(o, Namespace):
@@ -208,14 +210,14 @@ def is_frozen(ns: Namespace) -> bool:
     return object.__getattribute__(ns, "__hash__") is not None  # ruff: ignore[unnecessary-dunder-call]
 
 
-def is_module(ns: Namespace) -> bool:
+def is_module(ns: Namespace, _=modules.get) -> bool:
     """Self-explanatory.
 
     Returns:
       Whether the namespace passed is a module.
 
     """
-    return sys.modules.get(get_name(ns)) is ns
+    return _(get_name(ns)) is ns
 
 
 def get_dict(
@@ -236,7 +238,7 @@ def get_dict(
     Raises:
       FrozenNamespaceError:
         When ``writethrough=True`` is specified and ``ns`` is a frozen namespace, the
-        attributes of which are not writeable by design.
+        attributes of which cannot be written to by design.
 
     """
     f = is_frozen(ns)
@@ -256,7 +258,7 @@ def get_name(ns: Namespace, *, qualified: bool = True) -> str:
       ns: The namespace to get the name of.
       qualified:
         Whether to return the qualified name (i.e. including the module where it was
-        defined). ``True`` by default.
+        defined); ``True`` by default.
 
     Returns:
       The name as a string.
@@ -277,7 +279,7 @@ def get_parents(ns: Namespace) -> tuple[Namespace, ...]:
       ns: The namespace to get the parents of.
 
     Returns:
-      The parents as a tuple.
+      A tuple of parents.
 
     """
     assert_namespace(ns)
@@ -299,8 +301,11 @@ def replace(
         }
     ),
     _u=u,
+    _d=modules,
 ):
     """Return a namespace with the same attributes, bases and name unless replaced.
+
+    The original namespace is not modified in any case.
 
     Args:
       ns: The namespace to copy.
@@ -317,7 +322,7 @@ def replace(
         or not passed, no update is done.
 
     Returns:
-      The copy.
+      The new namespace.
 
     Raises:
       KeyError:
@@ -338,10 +343,10 @@ def replace(
         c(e[2]) if attrs is None else _u(e[2], attrs, c),  # ty: ignore[invalid-argument-type]
     )
     if "Module" in n:
-        if name in sys.modules:
+        if name in _d:
             m = "name not passed or conflicts with an existing module"
             raise KeyError(m)
-        sys.modules[name] = r  # ty: ignore[invalid-assignment]
+        _d[name] = r  # ty: ignore[invalid-assignment]
     return r
 
 
