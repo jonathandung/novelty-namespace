@@ -16,6 +16,7 @@ html_theme_options = {
     "top_of_page_buttons": ["view", "edit"],
 }
 intersphinx_mapping = {"python": ("https://docs.python.org/3", None)}
+latex_engine = "lualatex"
 napoleon_google_docstring = True
 needs_sphinx = "9.2.0"
 nitpicky = True

@@ -16,6 +16,7 @@ jobname
 jonathandung
 latexmk
 latexmkrc
+lualatex
 metaclasses
 nonexistent
 nonstopmode
@@ -28,5 +29,4 @@ undoc
 unittests
 viewcode
 writethrough
-zizmor
 zizmorcore
