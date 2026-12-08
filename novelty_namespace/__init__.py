@@ -340,7 +340,7 @@ def replace(
     r = meta(
         name.rpartition(".")[-1],
         e[1] if bases is None else bases,  # ty: ignore[invalid-argument-type]
-        c(e[2]) if attrs is None else _u(e[2], attrs, c),  # ty: ignore[invalid-argument-type]
+        c(e[2]) if attrs is None else _u(e[2], attrs, c),
     )
     if "Module" in n:
         if name in _d:
