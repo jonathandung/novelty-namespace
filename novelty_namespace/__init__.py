@@ -186,7 +186,7 @@ def is_namespace(o: object) -> TypeIs[Namespace]:
     Raises:
       RuntimeError:
         if the object is a dangling namespace; that is, an instance of the namespace
-        class not found in the internal namespace registry.
+        class which is not found in the internal namespace registry.
 
     """
     if not isinstance(o, Namespace):
@@ -239,8 +239,7 @@ def get_dict(
         attributes of which cannot be written to by design.
 
     """
-    f = is_frozen(ns)
-    d = _[id(ns)][2]
+    f, d = is_frozen(ns), _[id(ns)][2]
     if f:
         if writethrough:
             raise FrozenNamespaceError
@@ -309,9 +308,10 @@ def replace(
         },
     )(),
 ):
-    """Return a namespace with the same attributes, bases and name unless replaced.
+    """Return a new namespace with the same attributes, bases and name unless replaced.
 
-    The original namespace is not modified in any case.
+    The semantics of this function are similar to those of :func:`copy.replace`, hence
+    the name. The original namespace is not modified in any case.
 
     Args:
       ns: The namespace to copy.
