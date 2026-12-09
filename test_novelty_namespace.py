@@ -214,7 +214,7 @@ class TestAllExport(u.TestCase):
             "frozenns",
             "frozenmod",
             "TYPE_CHECKING",
-            "annotations",
+            "modules",
         ):
             self.assertFalse(hasattr(m, name), f"leaked private name: {name}")
 

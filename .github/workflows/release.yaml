@@ -3,14 +3,12 @@ on:
   release:
     types: [published]
   workflow_dispatch:
-permissions:
-  contents: read
 env:
   NAME: ${{github.event.release.name}}
+permissions:
+  id-token: write
 jobs:
   publish:
-    permissions:
-      id-token: write
     runs-on: ubuntu-latest
     environment:
       name: pypi

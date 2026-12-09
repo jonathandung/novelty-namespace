@@ -21,5 +21,5 @@ If you want to build documentation locally, install the `docs` dependency group 
 
 Run tests with `python -m unittest`.
 
-If coverage is desired, install the `cov` extra and execute
+If coverage is desired, install the `cov` group and execute
 `coverage run --source novelty_namespace -m unittest`.

@@ -8,8 +8,6 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
-permissions:
-  contents: read
 jobs:
   primary:
     permissions:
@@ -34,9 +32,9 @@ jobs:
     - run: uv sync --no-dev --group cov && . .venv/bin/activate && coverage run --source novelty_namespace -m unittest && coverage xml
     - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5
       with:
-        token: ${{secrets.CODECOV_TOKEN}}
         flags: unittests
         name: codecov-umbrella
         slug: jonathandung/novelty-namespace
+        token: ${{secrets.CODECOV_TOKEN}}
         verbose: true
     timeout-minutes: 2

@@ -13,7 +13,7 @@ novelty-namespace
   :caption: Links
   :hidden:
 
-  GitHub repository <https://github.com/jonathandung/novelty-namespace>
+  GitHub repository <https://github.com/jonathandung/novelty-namespace.git>
   GitHub Pages <https://jonathandung.github.io/novelty-namespace>
   Issue tracker <https://github.com/jonathandung/novelty-namespace/issues>
   PDF documentation <https://app.readthedocs.org/projects/novelty-namespace/downloads/pdf/latest>

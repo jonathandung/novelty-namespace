@@ -2,8 +2,6 @@
 # All rights reserved.
 """Create self-contained namespaces with inheritance support."""
 
-from __future__ import annotations
-
 from sys import modules
 
 TYPE_CHECKING = False
@@ -301,7 +299,15 @@ def replace(
         }
     ),
     _u=u,
-    _d=modules,
+    _d=type(  # ruff: ignore[function-call-in-default-argument]
+        "",
+        (),
+        {
+            "__repr__": lambda _, /: "sys.modules",
+            "__contains__": modules.__contains__,
+            "__setitem__": modules.__setitem__,
+        },
+    )(),
 ):
     """Return a namespace with the same attributes, bases and name unless replaced.
 
@@ -350,4 +356,4 @@ def replace(
     return r
 
 
-del TYPE_CHECKING, annotations, frozenmod, frozenns, a, r, u, module, namespace
+del TYPE_CHECKING, modules, frozenmod, frozenns, a, r, u, module, namespace
