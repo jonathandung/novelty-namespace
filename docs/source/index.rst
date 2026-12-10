@@ -3,6 +3,21 @@ novelty-namespace
 
 **PyPI package name**: `novelty-namespace <https://pypi.org/project/novelty-namespace>`__
 
+Create a namespace like so::
+
+  import novelty_namespace as nn
+  class Namespace(metaclass=nn.NamespaceMeta):
+      a = 1
+      b = b"b"
+      def c(x, y):
+          return x + y
+
+Then::
+
+  print(Namespace.a, Namespace.b.decode(), Namespace.c(3, 5), nn.get_name(Namespace))
+
+gives the output ``1 b c 8 Namespace``.
+
 .. toctree::
   :caption: Contents
   :maxdepth: 2

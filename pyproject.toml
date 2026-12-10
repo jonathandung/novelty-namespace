@@ -16,7 +16,7 @@ maintainers = [{name = "Jonathan Dung", email = "jonathandung@yahoo.com"}]
 name = "novelty-namespace"
 readme = "README.md"
 requires-python = ">=3.15"
-version = "0.6.0"
+version = "0.7.0"
 
 [tool.esbonio.sphinx]
 pythonCommand = ["${venv:.venv}"]

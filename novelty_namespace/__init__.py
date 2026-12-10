@@ -50,7 +50,7 @@ _: dict[
 ] = {}
 """A mapping from memory address of namespaces to their attributes and metadata."""
 
-__version__ = "0.6.0"
+__version__ = "0.7.0"
 
 
 class FrozenNamespaceError(AttributeError):
