@@ -15,12 +15,12 @@ hooks = [{id = "validate-pyproject"}]
 
 [[repos]]
 repo = "https://github.com/betterleaks/betterleaks"
-rev = "v2.0.2"
+rev = "v2.0.3"
 hooks = [{id = "betterleaks"}]
 
 [[repos]]
 repo = "https://github.com/astral-sh/ruff-pre-commit"
-rev = "v0.17.7"
+rev = "v0.17.8"
 hooks = [{id = "ruff-check", args = ["--fix"]}, {id = "ruff-format"}]
 
 [[repos]]
