@@ -1,6 +1,6 @@
 [build-system]
 build-backend = "uv_build"
-requires = ["uv_build>=0.13.15"]
+requires = ["uv_build>=0.14.0"]
 
 [dependency-groups]
 cov = ["coverage==7.18.0"]
@@ -22,7 +22,7 @@ version = "1.0.0"
 pythonCommand = ["${venv:.venv}"]
 
 [tool.ruff]
-required-version = ">=0.17.7"
+required-version = ">=0.17.8"
 
 [tool.ruff.lint]
 ignore = ["blank-line-before-class-docstring", "incorrect-blank-line-before-class-docstring", "non-camel-case-class-name", "missing-trailing-comma", "multiline-docstring-summary-on-first-line", "non-empty-init-module", "undefined-name", "PT"]
@@ -47,7 +47,7 @@ include = ["novelty_namespace/"]
 
 [tool.uv]
 preview = true
-required-version = ">=0.13.15"
+required-version = ">=0.14.0"
 
 [tool.uv.build-backend]
 module-name = "novelty_namespace"
