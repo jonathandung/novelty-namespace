@@ -3,7 +3,7 @@ build-backend = "uv_build"
 requires = ["uv_build>=0.14.0"]
 
 [dependency-groups]
-cov = ["coverage==7.18.0"]
+cov = ["coverage==7.18.1"]
 dev = [{include-group = "cov"}, {include-group = "docs"}]
 docs = ["furo==2025.12.19", "sphinx==9.2.0", "sphinx-copybutton==0.5.2", "sphinx-notfound-page==1.1.0"]
 
